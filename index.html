@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Psychedelic Shader Art</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #05050a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", sans-serif;
+    color: #f0f0f8;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .toggle-btn {
+    position: fixed;
+    top: max(14px, env(safe-area-inset-top));
+    right: 14px;
+    z-index: 20;
+    background: rgba(12, 12, 24, 0.65);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+  }
+  .toggle-btn:active {
+    transform: scale(0.95);
+  }
+  .panel {
+    position: fixed;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 15;
+    width: min(94vw, 390px);
+    max-height: 72vh;
+    overflow-y: auto;
+    background: rgba(10, 10, 20, 0.72);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: opacity 0.25s, transform 0.25s;
+  }
+  .panel.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 16px);
+  }
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.65);
+    margin-bottom: 6px;
+  }
+  .btn-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .btn-group.four {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .chip {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #e6e6f2;
+    padding: 7px 6px;
+    border-radius: 10px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .chip.active {
+    background: rgba(168, 85, 247, 0.45);
+    border-color: rgba(216, 180, 254, 0.85);
+    color: #fff;
+    font-weight: 600;
+  }
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.85);
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #c084fc;
+    cursor: pointer;
+  }
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .action-btn {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #fff;
+    padding: 9px 10px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .action-btn:active {
+    transform: scale(0.97);
+  }
+</style>
+</head>
+<body>
+<canvas id="glcanvas"></canvas>
+
+<button class="toggle-btn" id="toggleUI">UIを隠す</button>
+
+<div class="panel" id="panel">
+  <div>
+    <div class="section-label">数理パターン</div>
+    <div class="btn-group" id="patternBtns">
+      <button class="chip active" data-val="0">曼荼羅フラクタル</button>
+      <button class="chip" data-val="1">非ユークリッド歪み</button>
+      <button class="chip" data-val="2">有機ワーピング</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="section-label">カラーパレット</div>
+    <div class="btn-group four" id="paletteBtns">
+      <button class="chip active" data-val="0">深淵ネオン</button>
+      <button class="chip" data-val="1">アース・サイケ</button>
+      <button class="chip" data-val="2">ディープ・オーロラ</button>
+      <button class="chip" data-val="3">モノクローム幾何</button>
+    </div>
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-head"><span>速度</span><span id="speedVal">1.0</span></div>
+    <input type="range" id="speed" min="0.0" max="2.5" step="0.05" value="1.0">
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-head"><span>対称性</span><span id="symVal">8</span></div>
+    <input type="range" id="symmetry" min="3" max="16" step="1" value="8">
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-head"><span>歪み</span><span id="distVal">1.0</span></div>
+    <input type="range" id="distortion" min="0.1" max="2.0" step="0.05" value="1.0">
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-head"><span>ズーム</span><span id="zoomVal">1.2</span></div>
+    <input type="range" id="zoom" min="0.5" max="2.6" step="0.05" value="1.2">
+  </div>
+
+  <div class="actions">
+    <button class="action-btn" id="randomBtn">ランダム生成</button>
+    <button class="action-btn" id="saveBtn">PNG保存</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('glcanvas');
+const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: true });
+
+if (!gl) {
+  document.body.innerHTML = '<p style="padding:24px;color:#fff;">お使いのブラウザはWebGLに対応していません。</p>';
+  throw new Error('WebGL not supported');
+}
+
+const vsSource = `
+  attribute vec2 a_pos;
+  void main() {
+    gl_Position = vec4(a_pos, 0.0, 1.0);
+  }
+`;
+
+const fsSource = `
+  precision highp float;
+
+  uniform vec2 u_res;
+  uniform float u_time;
+  uniform vec2 u_mouse;
+  uniform float u_mouseActive;
+  uniform int u_pattern;
+  uniform int u_palette;
+  uniform float u_symmetry;
+  uniform float u_distortion;
+  uniform float u_zoom;
+
+  const float PI = 3.14159265359;
+  const float TAU = 6.28318530718;
+
+  mat2 rot(float a) {
+    float c = cos(a), s = sin(a);
+    return mat2(c, -s, s, c);
+  }
+
+  float hash(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    float a = hash(i);
+    float b = hash(i + vec2(1.0, 0.0));
+    float c = hash(i + vec2(0.0, 1.0));
+    float d = hash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
