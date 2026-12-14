@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Psychedelic Shader Art</title>
+<title>サイケデリック・シェーダーアート</title>
 <style>
   * {
     box-sizing: border-box;
@@ -16,10 +16,14 @@
     height: 100%;
     overflow: hidden;
     background: #05050a;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", sans-serif;
-    color: #f0f0f8;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    color: #f3f4f6;
+    user-select: none;
+    -webkit-user-select: none;
   }
   canvas {
+    position: fixed;
+    inset: 0;
     display: block;
     width: 100vw;
     height: 100vh;
@@ -29,12 +33,12 @@
   .toggle-btn {
     position: fixed;
     top: max(14px, env(safe-area-inset-top));
-    right: 14px;
-    z-index: 20;
-    background: rgba(12, 12, 24, 0.65);
+    left: 14px;
+    z-index: 30;
+    background: rgba(12, 12, 24, 0.58);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.22);
     color: #fff;
     padding: 8px 14px;
     border-radius: 999px;
@@ -48,22 +52,22 @@
   }
   .panel {
     position: fixed;
-    bottom: max(14px, env(safe-area-inset-bottom));
+    bottom: max(16px, env(safe-area-inset-bottom));
     left: 50%;
     transform: translateX(-50%);
-    z-index: 15;
-    width: min(94vw, 390px);
-    max-height: 72vh;
+    z-index: 20;
+    width: min(92vw, 370px);
+    max-height: 62vh;
     overflow-y: auto;
-    background: rgba(10, 10, 20, 0.72);
+    background: rgba(10, 10, 20, 0.56);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 18px;
-    padding: 16px;
+    padding: 14px 16px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     transition: opacity 0.25s, transform 0.25s;
   }
   .panel.hidden {
@@ -73,10 +77,9 @@
   }
   .section-label {
     font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.65);
-    margin-bottom: 6px;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.72);
+    margin-bottom: 5px;
   }
   .btn-group {
     display: grid;
@@ -88,30 +91,30 @@
   }
   .chip {
     background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.15);
     color: #e6e6f2;
     padding: 7px 6px;
     border-radius: 10px;
-    font-size: 12px;
+    font-size: 11.5px;
     cursor: pointer;
     transition: all 0.2s;
   }
   .chip.active {
-    background: rgba(168, 85, 247, 0.45);
-    border-color: rgba(216, 180, 254, 0.85);
+    background: rgba(168, 85, 247, 0.5);
+    border-color: rgba(216, 180, 254, 0.9);
     color: #fff;
     font-weight: 600;
   }
   .slider-row {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
   }
   .slider-head {
     display: flex;
     justify-content: space-between;
     font-size: 12px;
-    color: rgba(255, 255, 255, 0.85);
+    color: rgba(255, 255, 255, 0.9);
   }
   input[type="range"] {
     width: 100%;
@@ -120,27 +123,43 @@
   }
   .actions {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
     margin-top: 2px;
   }
   .action-btn {
     background: rgba(255, 255, 255, 0.14);
     border: 1px solid rgba(255, 255, 255, 0.24);
     color: #fff;
-    padding: 9px 10px;
+    padding: 8px 6px;
     border-radius: 10px;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 600;
     cursor: pointer;
   }
   .action-btn:active {
-    transform: scale(0.97);
+    transform: scale(0.96);
+  }
+  .error-box {
+    display: none;
+    position: fixed;
+    inset: 20px;
+    z-index: 50;
+    background: rgba(20, 10, 20, 0.92);
+    border: 1px solid #f43f5e;
+    border-radius: 14px;
+    padding: 18px;
+    color: #fecdd3;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow: auto;
+    white-space: pre-wrap;
   }
 </style>
 </head>
 <body>
 <canvas id="glcanvas"></canvas>
+<div class="error-box" id="errorBox"></div>
 
 <button class="toggle-btn" id="toggleUI">UIを隠す</button>
 
@@ -149,7 +168,7 @@
     <div class="section-label">数理パターン</div>
     <div class="btn-group" id="patternBtns">
       <button class="chip active" data-val="0">曼荼羅フラクタル</button>
-      <button class="chip" data-val="1">非ユークリッド歪み</button>
+      <button class="chip" data-val="1">非ユークリッド</button>
       <button class="chip" data-val="2">有機ワーピング</button>
     </div>
   </div>
@@ -175,70 +194,454 @@
   </div>
 
   <div class="slider-row">
-    <div class="slider-head"><span>歪み</span><span id="distVal">1.0</span></div>
-    <input type="range" id="distortion" min="0.1" max="2.0" step="0.05" value="1.0">
+    <div class="slider-head"><span>歪み</span><span id="distVal">1.2</span></div>
+    <input type="range" id="distortion" min="0.1" max="2.5" step="0.05" value="1.2">
   </div>
 
   <div class="slider-row">
-    <div class="slider-head"><span>ズーム</span><span id="zoomVal">1.2</span></div>
-    <input type="range" id="zoom" min="0.5" max="2.6" step="0.05" value="1.2">
+    <div class="slider-head"><span>ズーム</span><span id="zoomVal">1.15</span></div>
+    <input type="range" id="zoom" min="0.5" max="2.6" step="0.05" value="1.15">
   </div>
 
   <div class="actions">
-    <button class="action-btn" id="randomBtn">ランダム生成</button>
+    <button class="action-btn" id="playBtn">一時停止</button>
+    <button class="action-btn" id="randomBtn">ランダム</button>
     <button class="action-btn" id="saveBtn">PNG保存</button>
   </div>
 </div>
 
 <script>
-const canvas = document.getElementById('glcanvas');
-const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: true });
+(function () {
+  'use strict';
 
-if (!gl) {
-  document.body.innerHTML = '<p style="padding:24px;color:#fff;">お使いのブラウザはWebGLに対応していません。</p>';
-  throw new Error('WebGL not supported');
-}
+  const canvas = document.getElementById('glcanvas');
+  const errorBox = document.getElementById('errorBox');
 
-const vsSource = `
-  attribute vec2 a_pos;
-  void main() {
-    gl_Position = vec4(a_pos, 0.0, 1.0);
-  }
-`;
-
-const fsSource = `
-  precision highp float;
-
-  uniform vec2 u_res;
-  uniform float u_time;
-  uniform vec2 u_mouse;
-  uniform float u_mouseActive;
-  uniform int u_pattern;
-  uniform int u_palette;
-  uniform float u_symmetry;
-  uniform float u_distortion;
-  uniform float u_zoom;
-
-  const float PI = 3.14159265359;
-  const float TAU = 6.28318530718;
-
-  mat2 rot(float a) {
-    float c = cos(a), s = sin(a);
-    return mat2(c, -s, s, c);
+  function showError(msg) {
+    errorBox.style.display = 'block';
+    errorBox.textContent = '描画エラー:\n' + msg;
   }
 
-  float hash(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
+  const gl = canvas.getContext('webgl', {
+    preserveDrawingBuffer: true,
+    antialias: true
+  }) || canvas.getContext('experimental-webgl', {
+    preserveDrawingBuffer: true
+  });
+
+  if (!gl) {
+    showError('お使いのブラウザはWebGLに対応していないか、無効になっています。');
+    return;
   }
 
-  float noise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    float a = hash(i);
-    float b = hash(i + vec2(1.0, 0.0));
-    float c = hash(i + vec2(0.0, 1.0));
-    float d = hash(i + vec2(1.0, 1.0));
-    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+  const vsSource = `
+    attribute vec2 a_pos;
+    void main() {
+      gl_Position = vec4(a_pos, 0.0, 1.0);
+    }
+  `;
+
+  const fsSource = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+    #else
+      precision mediump float;
+    #endif
+
+    uniform vec2 u_res;
+    uniform float u_time;
+    uniform vec2 u_mouse;
+    uniform float u_mouseActive;
+    uniform float u_pattern;
+    uniform float u_palette;
+    uniform float u_symmetry;
+    uniform float u_distortion;
+    uniform float u_zoom;
+
+    const float PI = 3.14159265359;
+    const float TAU = 6.28318530718;
+
+    mat2 rot(float a) {
+      float c = cos(a);
+      float s = sin(a);
+      return mat2(c, -s, s, c);
+    }
+
+    vec2 cMul(vec2 a, vec2 b) {
+      return vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x);
+    }
+
+    vec2 cDiv(vec2 a, vec2 b) {
+      float denom = dot(b, b) + 0.0001;
+      return vec2(a.x * b.x + a.y * b.y, a.y * b.x - a.x * b.y) / denom;
+    }
+
+    vec3 cosPalette(float t, vec3 a, vec3 b, vec3 c, vec3 d) {
+      return a + b * cos(TAU * (c * t + d));
+    }
+
+    vec3 getPalette(float t, float id) {
+      if (id < 0.5) {
+        vec3 col = cosPalette(
+          t,
+          vec3(0.45, 0.26, 0.55),
+          vec3(0.55, 0.45, 0.45),
+          vec3(1.00, 1.00, 0.85),
+          vec3(0.82, 0.20, 0.55)
+        );
+        return pow(max(col, vec3(0.0001)), vec3(1.12));
+      } else if (id < 1.5) {
+        return cosPalette(
+          t,
+          vec3(0.52, 0.44, 0.36),
+          vec3(0.32, 0.25, 0.22),
+          vec3(0.85, 0.90, 0.75),
+          vec3(0.08, 0.32, 0.58)
+        );
+      } else if (id < 2.5) {
+        return cosPalette(
+          t,
+          vec3(0.18, 0.38, 0.50),
+          vec3(0.38, 0.42, 0.42),
+          vec3(0.95, 0.82, 1.00),
+          vec3(0.65, 0.20, 0.35)
+        );
+      } else {
+        float v = 0.5 + 0.5 * cos(TAU * (t * 2.1));
+        float line = smoothstep(0.14, 0.86, v);
+        float accent = pow(max(v, 0.0001), 4.0) * 0.35;
+        return vec3(line * 0.92 + accent);
+      }
+    }
+
+    vec2 kaleidoscope(vec2 p, float n) {
+      float angle = atan(p.y, p.x + 0.00001);
+      float radius = length(p);
+      float sector = TAU / max(n, 1.0);
+      angle = mod(angle, sector);
+      angle = abs(angle - sector * 0.5);
+      return vec2(cos(angle), sin(angle)) * radius;
+    }
+
+    vec3 patternMandala(vec2 uv, float t, vec2 m) {
+      vec2 p = uv + m * 0.18;
+      p = rot(t * 0.12) * p;
+      vec2 p0 = p;
+      vec3 finalColor = vec3(0.0);
+
+      for (int i = 0; i < 4; i++) {
+        float fi = float(i);
+        p = kaleidoscope(p, u_symmetry);
+        p = fract(p * (1.35 + 0.15 * u_distortion)) - 0.5;
+        p = rot(t * 0.18 * (fi + 1.0) * 0.4 + u_distortion * 0.35) * p;
+
+        float d = length(p) * exp(-length(p0) * 0.72);
+        float wave = sin(d * (7.0 + u_distortion * 3.0) - t * 1.4 + fi * 1.2) / (7.0 + u_distortion * 2.0);
+        wave = abs(wave);
+        float glow = pow(max(0.012 / (wave + 0.0028), 0.0001), 1.15);
+
+        float colorIndex = length(p0) * 0.55 + fi * 0.28 + t * 0.18 + m.x * 0.3;
+        finalColor += getPalette(colorIndex, u_palette) * glow * 0.42;
+      }
+
+      if (u_palette > 2.5) {
+        finalColor = smoothstep(0.08, 0.95, clamp(finalColor * 0.65, 0.0, 1.0));
+      }
+      return finalColor;
+    }
+
+    vec3 patternNonEuclidean(vec2 uv, float t, vec2 m) {
+      vec2 a = vec2(cos(t * 0.25), sin(t * 0.25)) * 0.85;
+      vec2 b = m * 0.45 + vec2(sin(t * 0.3), cos(t * 0.2)) * 0.22 * u_distortion;
+      vec2 c = vec2(sin(t * 0.18), -cos(t * 0.22)) * 0.42 * u_distortion;
+      vec2 d = vec2(1.0, 0.0);
+
+      vec2 w = cDiv(cMul(a, uv) + b, cMul(c, uv) + d);
+
+      float r = length(w);
+      float theta = atan(w.y, w.x + 0.00001);
+      float sym = floor(u_symmetry);
+      float logR = log(r + 0.08) * (1.8 + u_distortion * 0.75);
+
+      float p1 = sin(logR * 4.0 - t * 1.6 + sin(theta * sym + t * 0.8) * u_distortion);
+      float p2 = cos(theta * sym * 0.5 + logR * 2.5 + t * 1.1);
+      float p3 = sin((w.x * w.x - w.y * w.y) * (3.0 + u_distortion * 1.8) - t * 1.3);
+
+      float field = (p1 + p2 * 0.85 + p3 * 0.65) / 2.5;
+      float shift = 0.06 * u_distortion;
+      vec3 col1 = getPalette(field * 0.6 + t * 0.15 + logR * 0.18, u_palette);
+      vec3 col2 = getPalette(field * 0.6 + t * 0.15 + logR * 0.18 + shift, u_palette);
+      vec3 finalColor = mix(col1, col2, 0.5);
+
+      float contour = abs(fract(field * 4.0 + 0.5) - 0.5);
+      float line = smoothstep(0.08, 0.01, contour);
+      float vignette = 1.0 / (1.0 + 0.22 * dot(uv, uv));
+
+      if (u_palette > 2.5) {
+        float bw = smoothstep(0.02, 0.18, contour);
+        return vec3(mix(0.95, 0.06, bw)) * (0.75 + 0.25 * vignette);
+      }
+      return finalColor * (0.75 + 0.45 * line) * (0.62 + 0.5 * vignette);
+    }
+
+    vec3 patternOrganic(vec2 uv, float t, vec2 m) {
+      vec2 p = uv * 1.3 + m * 0.3;
+      float warpStrength = 0.7 + u_distortion * 0.8;
+      float symScale = 0.4 + u_symmetry * 0.14;
+
+      vec2 q = vec2(
+        sin(p.y * symScale + t * 0.65) + cos(p.x * 1.4 - t * 0.5),
+        cos(p.x * symScale - t * 0.55) + sin(p.y * 1.4 + t * 0.6)
+      );
+
+      vec2 r = vec2(
+        sin((p.x + warpStrength * q.x) * 1.6 + t * 0.45 + m.x),
+        cos((p.y + warpStrength * q.y) * 1.6 - t * 0.40 + m.y)
+      );
+
+      vec2 s = p + warpStrength * 0.65 * r;
+      float f = 0.0;
+      float amp = 0.55;
+      float freq = 1.5;
+
+      for (int i = 0; i < 4; i++) {
+        s = rot(0.55 + 0.1 * sin(t * 0.2)) * s;
+        f += amp * sin(s.x * freq + cos(s.y * freq + t * 0.7));
+        s += vec2(cos(s.y * 1.3 - t * 0.3), sin(s.x * 1.3 + t * 0.35)) * 0.45;
+        freq *= 1.65;
+        amp *= 0.52;
+      }
+
+      float colorT = f * 0.48 + length(q) * 0.22 + length(r) * 0.25 + t * 0.1;
+      vec3 col = getPalette(colorT, u_palette);
+      float ridge = pow(max(abs(sin(f * 3.5 + length(r) * 2.0)), 0.0001), 2.5);
+
+      if (u_palette > 2.5) {
+        float ink = smoothstep(0.15, 0.85, 0.5 + 0.5 * sin(f * 6.0 + length(q) * 3.0));
+        return vec3(ink);
+      }
+      return col * (0.72 + 0.55 * ridge);
+    }
+
+    void main() {
+      vec2 uv = (gl_FragCoord.xy * 2.0 - u_res) / max(min(u_res.x, u_res.y), 1.0);
+      uv /= max(u_zoom, 0.1);
+
+      vec2 diff = uv - u_mouse;
+      float md = length(diff);
+      float pull = exp(-md * 2.2) * u_mouseActive * 0.48;
+      uv = u_mouse + rot(pull * 2.0) * (diff * (1.0 - pull * 0.3));
+
+      vec3 col = vec3(0.0);
+      if (u_pattern < 0.5) {
+        col = patternMandala(uv, u_time, u_mouse);
+      } else if (u_pattern < 1.5) {
+        col = patternNonEuclidean(uv, u_time, u_mouse);
+      } else {
+        col = patternOrganic(uv, u_time, u_mouse);
+      }
+
+      col = col / (1.0 + col * 0.25);
+      col = pow(max(col, vec3(0.0001)), vec3(0.95));
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `;
+
+  function compileShader(type, source) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, source);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      const log = gl.getShaderInfoLog(s);
+      gl.deleteShader(s);
+      throw new Error(log || 'Shader compile failed');
+    }
+    return s;
+  }
+
+  let program;
+  try {
+    program = gl.createProgram();
+    gl.attachShader(program, compileShader(gl.VERTEX_SHADER, vsSource));
+    gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, fsSource));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(program) || 'Program link failed');
+    }
+    gl.useProgram(program);
+  } catch (e) {
+    showError(e.message);
+    return;
+  }
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
+  const aPos = gl.getAttribLocation(program, 'a_pos');
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+  const locs = {
+    res: gl.getUniformLocation(program, 'u_res'),
+    time: gl.getUniformLocation(program, 'u_time'),
+    mouse: gl.getUniformLocation(program, 'u_mouse'),
+    mouseActive: gl.getUniformLocation(program, 'u_mouseActive'),
+    pattern: gl.getUniformLocation(program, 'u_pattern'),
+    palette: gl.getUniformLocation(program, 'u_palette'),
+    symmetry: gl.getUniformLocation(program, 'u_symmetry'),
+    distortion: gl.getUniformLocation(program, 'u_distortion'),
+    zoom: gl.getUniformLocation(program, 'u_zoom')
+  };
+
+  const state = {
+    pattern: 0,
+    palette: 0,
+    speed: 1.0,
+    symmetry: 8,
+    distortion: 1.2,
+    zoom: 1.15,
+    playing: true
+  };
+
+  const pointer = { x: 0, y: 0, tx: 0, ty: 0, active: 0, targetActive: 0 };
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+    const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      gl.viewport(0, 0, w, h);
+    }
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function updatePointer(clientX, clientY, isDown) {
+    const minDim = Math.max(1, Math.min(window.innerWidth, window.innerHeight));
+    pointer.tx = ((clientX - window.innerWidth * 0.5) * 2.0) / minDim;
+    pointer.ty = -((clientY - window.innerHeight * 0.5) * 2.0) / minDim;
+    pointer.targetActive = isDown ? 1.0 : 0.45;
+  }
+
+  canvas.addEventListener('pointerdown', (e) => updatePointer(e.clientX, e.clientY, true));
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.buttons > 0 || e.pointerType === 'mouse') {
+      updatePointer(e.clientX, e.clientY, e.buttons > 0);
+    }
+  });
+  window.addEventListener('pointerup', () => { pointer.targetActive = 0.0; });
+  canvas.addEventListener('pointerleave', () => { pointer.targetActive = 0.0; });
+  canvas.addEventListener('touchmove', (e) => {
+    if (e.touches.length > 0) {
+      updatePointer(e.touches[0].clientX, e.touches[0].clientY, true);
+    }
+  }, { passive: true });
+  window.addEventListener('touchend', () => { pointer.targetActive = 0.0; });
+
+  function setupChipGroup(containerId, key) {
+    const el = document.getElementById(containerId);
+    el.addEventListener('click', (e) => {
+      const btn = e.target.closest('.chip');
+      if (!btn) return;
+      el.querySelectorAll('.chip').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      state[key] = parseInt(btn.dataset.val, 10);
+    });
+  }
+  setupChipGroup('patternBtns', 'pattern');
+  setupChipGroup('paletteBtns', 'palette');
+
+  function bindSlider(id, valId, key, digits) {
+    const input = document.getElementById(id);
+    const label = document.getElementById(valId);
+    input.addEventListener('input', () => {
+      state[key] = parseFloat(input.value);
+      label.textContent = digits === 0 ? String(Math.round(state[key])) : state[key].toFixed(digits);
+    });
+  }
+  bindSlider('speed', 'speedVal', 'speed', 1);
+  bindSlider('symmetry', 'symVal', 'symmetry', 0);
+  bindSlider('distortion', 'distVal', 'distortion', 2);
+  bindSlider('zoom', 'zoomVal', 'zoom', 2);
+
+  const panel = document.getElementById('panel');
+  const toggleBtn = document.getElementById('toggleUI');
+  toggleBtn.addEventListener('click', () => {
+    const hidden = panel.classList.toggle('hidden');
+    toggleBtn.textContent = hidden ? '設定を表示' : 'UIを隠す';
+  });
+
+  const playBtn = document.getElementById('playBtn');
+  playBtn.addEventListener('click', () => {
+    state.playing = !state.playing;
+    playBtn.textContent = state.playing ? '一時停止' : '再生';
+  });
+
+  document.getElementById('randomBtn').addEventListener('click', () => {
+    state.pattern = Math.floor(Math.random() * 3);
+    state.palette = Math.floor(Math.random() * 4);
+    state.speed = +(0.4 + Math.random() * 1.6).toFixed(2);
+    state.symmetry = Math.floor(3 + Math.random() * 13);
+    state.distortion = +(0.4 + Math.random() * 1.8).toFixed(2);
+    state.zoom = +(0.7 + Math.random() * 1.4).toFixed(2);
+
+    document.querySelectorAll('#patternBtns .chip').forEach((b) => {
+      b.classList.toggle('active', parseInt(b.dataset.val, 10) === state.pattern);
+    });
+    document.querySelectorAll('#paletteBtns .chip').forEach((b) => {
+      b.classList.toggle('active', parseInt(b.dataset.val, 10) === state.palette);
+    });
+
+    document.getElementById('speed').value = state.speed;
+    document.getElementById('speedVal').textContent = state.speed.toFixed(1);
+    document.getElementById('symmetry').value = state.symmetry;
+    document.getElementById('symVal').textContent = String(state.symmetry);
+    document.getElementById('distortion').value = state.distortion;
+    document.getElementById('distVal').textContent = state.distortion.toFixed(2);
+    document.getElementById('zoom').value = state.zoom;
+    document.getElementById('zoomVal').textContent = state.zoom.toFixed(2);
+  });
+
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    const link = document.createElement('a');
+    link.download = 'psychedelic-art.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  });
+
+  let simTime = 0;
+  let lastTs = performance.now();
+
+  function render(now) {
+    resize();
+    const dt = Math.min((now - lastTs) / 1000, 0.05);
+    lastTs = now;
+    if (state.playing) {
+      simTime += dt * state.speed;
+    }
+
+    pointer.x += (pointer.tx - pointer.x) * 0.1;
+    pointer.y += (pointer.ty - pointer.y) * 0.1;
+    pointer.active += (pointer.targetActive - pointer.active) * 0.08;
+
+    gl.uniform2f(locs.res, canvas.width, canvas.height);
+    gl.uniform1f(locs.time, simTime);
+    gl.uniform2f(locs.mouse, pointer.x, pointer.y);
+    gl.uniform1f(locs.mouseActive, pointer.active);
+    gl.uniform1f(locs.pattern, state.pattern);
+    gl.uniform1f(locs.palette, state.palette);
+    gl.uniform1f(locs.symmetry, state.symmetry);
+    gl.uniform1f(locs.distortion, state.distortion);
+    gl.uniform1f(locs.zoom, state.zoom);
+
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    requestAnimationFrame(render);
+  }
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
